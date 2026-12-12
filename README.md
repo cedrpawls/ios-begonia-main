@@ -43,7 +43,7 @@ Experimental iOS 16.5 / XNU port for Xiaomi Redmi Note 8 Pro, MediaTek MT6785 (M
 - The codebase has stubs for these features, but they are incomplete and unstable
 
 ### ❌ **Smooth UI / Real-Time Performance**
-- Current best capture: **4.19 FPS** (extremely choppy)
+- Current best capture: **20-30 FPS** (Not sure!)
 - Full interactive 60 FPS operation: not achieved
 - CPU bottlenecks in CoreAnimation shader compilation stall the pipeline
 - GPU blit/compositor acceleration remains experimental
