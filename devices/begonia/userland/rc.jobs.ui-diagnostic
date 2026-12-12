@@ -1,0 +1,18 @@
+/redwood/bin/vol_ls fs /private/var
+/redwood/bin/vol_ls cat /private/var/begonia-persistence-test 4096
+/redwood/bin/var_store stamp /private/var/begonia-persistence-test
+# Source-only diagnostics, then one synthetic swipe while physical touch is unported.
+/redwood/bin/hello_dyn started by launchd
+/redwood/bin/svc_test
+/redwood/bin/surf_test
+/bin/ps -A
+/redwood/bin/rwtouch wait 60 swipe 0.5 0.985 0.5 0.3 250 wait 240 swipe 0.5 0.985 0.5 0.3 250 wait 300 swipe 0.5 0.985 0.5 0.3 250 &
+
+# Sample GUI processes after startup; this job runs after launchd has started.
+sleep 60
+/bin/ps -A
+/redwood/bin/vol_ls fs /private/var
+sleep 120
+/bin/ps -A
+sleep 60
+/bin/ps -A

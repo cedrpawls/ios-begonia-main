@@ -1,0 +1,21 @@
+--- a/iokit/bsddev/IOKitBSDInit.cpp
++++ b/iokit/bsddev/IOKitBSDInit.cpp
+@@ -782,8 +782,18 @@
+ 			regEntry->release();                                                            /* Toss the entry */
+ 		}
+ 	}
+ 
++// Begonia: read-only APFS file through verified physical extents on UFS LUN2.
++    uint32_t begonia_root=0;
++    if(PE_parse_boot_argn("begonia_root",&begonia_root,sizeof(begonia_root)) && begonia_root==1){
++        extern int begonia_ufs_rootdev(dev_t *dev);
++        OSSafeReleaseNULL(matching);
++        int error=begonia_ufs_rootdev(root);
++        if(error)panic("BEGONIA root unavailable: %d",error);
++        strlcpy(rootName,"begonia0",rootNameSize);*oflags=0;goto iofrootx;
++    }
++
+ //
+ //	Now check if we are trying to root on a memory device
+ //
+ 
