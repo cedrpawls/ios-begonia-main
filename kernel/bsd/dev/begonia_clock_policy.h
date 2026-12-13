@@ -65,6 +65,7 @@ static inline int begonia_big_opp_values(uint32_t big_uv, uint32_t sram_uv,
     uint32_t big_pll, uint32_t big_div, uint32_t *new_big_pll, uint32_t *out_big_mhz)
 {
     static const struct { uint32_t big_hz, min_uv; } opp[] = {
+        { 1690000000u, 950000u }, /* MT6785 OPP 5 (FP(2, 1)) */
         { 1530000000u, 912500u }, /* MT6785 OPP 7 (FP(2, 1)) */
         { 1419000000u, 875000u }, /* MT6785 OPP 8 (FP(2, 1)) */
         { 1308000000u, 843750u }, /* MT6785 OPP 9 (FP(2, 1)) */

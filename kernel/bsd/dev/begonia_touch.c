@@ -22,6 +22,7 @@ static vm_offset_t spi, gpio, top, infra;
 static struct begonia_touch_state contacts;
 static uint16_t xmax, ymax;
 static uint32_t events;
+static uint32_t touch_flip;
 static vm_offset_t diagnostics;
 static uint64_t diagnostics_epoch;
 static uint32_t diagnostics_sequence;
@@ -183,6 +184,9 @@ static int firmware_upload(void) {
  printf("BEGONIA TOUCH: controller firmware did not start (status %02x, CRC flags %02x, ILM %08x/%08x DLM %08x/%08x)\n",status,flags,le32(actual),le32(fw+24),le32(actual+4),le32(fw+28));return -1;
 }
 static void emit(__unused void *ctx,uint32_t type,uint32_t finger,uint32_t x,uint32_t y) {
+ if(touch_flip&1)x=65535u-x;
+ if(touch_flip&2)y=65535u-y;
+ if((touch_flip&4)&&x>32768u)y=65535u-y;
  hakios_touch_post(type,finger,x,y);events++;
  if(events<=20)printf("BEGONIA TOUCH: type %u finger %u x %u y %u\n",type,finger,x,y);
 }
@@ -255,5 +259,6 @@ void begonia_touch_init(void) {
  extern void begonia_perf_init(void);begonia_perf_init();
  uint32_t on=0;thread_t thread;
  if(!PE_parse_boot_argn("begonia_touch",&on,sizeof(on)) || on!=1)return;
+ (void)PE_parse_boot_argn("begonia_touch_flip",&touch_flip,sizeof(touch_flip));
  if(kernel_thread_start(touch_thread,NULL,&thread)==KERN_SUCCESS)thread_deallocate(thread);
 }

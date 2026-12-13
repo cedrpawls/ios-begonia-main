@@ -117,7 +117,7 @@ static int load_data_map(void) {
  if(SecureDTLookupEntry(NULL,"/begonia-data",&node)!=kSuccess ||
     SecureDTGetProperty(node,"file-extents",(const void **)&blob,&bytes)!=kSuccess || bytes<40)return EINVAL;
  memcpy(h,blob,32);memcpy(&count,blob+32,4);
- if(h[0]!=0x4245474558543031ULL || h[1]!=(16ULL<<30) || !count || count>4096 || bytes!=40+count*24 || h[2]>=h[3] || h[3]>0xee5800)return EINVAL;
+ if(h[0]!=0x4245474558543031ULL || !h[1] || (h[1]%4096) || h[1]>(48ULL<<30) || !count || count>4096 || bytes!=40+count*24 || h[2]>=h[3] || h[3]>0xee5800)return EINVAL;
  memcpy(data_extents,blob+40,count*24);
  for(uint32_t i=0;i<count;i++) {
   struct begonia_extent *e=&data_extents[i];

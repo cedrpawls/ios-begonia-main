@@ -1,0 +1,46 @@
+--- a/iokit/Kernel/MiniIOMobileFramebuffer.cpp
++++ b/iokit/Kernel/MiniIOMobileFramebuffer.cpp
+@@ -32,6 +32,27 @@
+ extern "C" {
+ #include <console/video_console.h>
+ extern struct vc_info vinfo;            /* the boot framebuffer, as the text console knows it */
++vm_offset_t ml_io_map(vm_offset_t, vm_size_t);
++}
++
++static void begonia_set_backlight(bool on) {
++	static vm_offset_t pwm = 0;
++	static bool init = false, off = false;
++	if (!init) {
++		init = true;
++		uint32_t root = 0;
++		if (PE_parse_boot_argn("begonia_root", &root, sizeof(root)) && root == 1) {
++			pwm = ml_io_map(0x1100e000ULL, 0x1000);
++		}
++	}
++	if (!pwm || off == !on) return;
++	volatile uint32_t *en = (volatile uint32_t *)pwm;
++	uint32_t v = *en;
++	if (v == 0xffffffffu) return;
++	*en = on ? (v | 1u) : (v & ~1u);
++	*(volatile uint32_t *)(pwm + 0x0c) = 1u;
++	__asm__ volatile("dsb sy" ::: "memory");
++	off = !on;
+ }
+ 
+ #include <IOKit/IOBufferMemoryDescriptor.h>
+@@ -1514,6 +1535,7 @@
+ 				for (uint32_t y = 0; y < fPanelHeight; y++) {
+ 					bzero(fBase + (size_t) y * fRowBytes, (size_t) fPanelWidth * 4);
+ 				}
++				begonia_set_backlight(false);
+ 			}
+ 			continue;
+ 		}
+@@ -1541,6 +1563,7 @@
+ 				PE_parse_boot_argn("begonia_keep_console", &keepConsole, sizeof(keepConsole));
+ 				if (!keepConsole) PE_initialize_console(NULL, kPEReleaseScreen);
+ 			}
++			if (layer == 0) begonia_set_backlight(true);
+ 			drawLayer(s, src, dst);
+ 			if (layer == 0) {
+ 				recorded = s;   /* (recorded once the frame is in the panel's memory: see below) */

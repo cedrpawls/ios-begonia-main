@@ -177,8 +177,9 @@ static int begonia_pwrap_write_regulator(uint32_t addr, uint32_t mask, uint32_t 
 #define CONN_SPI_WDAT           0x180c6054
 #define CONN_SPI_RDAT           0x180c6058
 #define CONN_VERSION_VALUE      0x10020501
+#define CONN_VERSION_MT6785     0x10020600
 #define CONN_VERSION_LEGACY     0x100b0000
-static inline bool conn_version_ok(uint32_t v) { return v == CONN_VERSION_VALUE || v == CONN_VERSION_LEGACY; }
+static inline bool conn_version_ok(uint32_t v) { return v == CONN_VERSION_VALUE || v == CONN_VERSION_MT6785 || v == CONN_VERSION_LEGACY; }
 #define CONN_BUSHANGCR          0x18002440
 #define CONN_BT_EMI_ENTRY       0x18002504
 #define CONN_WF_EMI_ENTRY       0x18002508
@@ -3109,6 +3110,8 @@ sta_step(char *out, size_t len, size_t *po)
 	return wl.scanBusy || (sj.state != 0 && !sj.link) || vs.txn;
 }
 
+static char last_wifi_log[512];
+
 static void
 vw_worker(__unused void *arg, __unused wait_result_t wr)
 {
@@ -3121,6 +3124,7 @@ vw_worker(__unused void *arg, __unused wait_result_t wr)
 		bool up = wl.init, link = sj.link;
 		vw_unlock();
 		if (log[0]) {
+			strlcpy(last_wifi_log, log, sizeof(last_wifi_log));
 			printf("BEGONIA WIFI: %s", log);
 		}
 		struct timespec ts = { 0, (busy ? 1 : link ? 2 : 20) * NSEC_PER_MSEC };
@@ -3212,6 +3216,17 @@ begonia_wifi_leave(void)
 	lck_mtx_lock(&vs_mtx);
 	vw_kick_locked(REQ_LEAVE);
 	lck_mtx_unlock(&vs_mtx);
+}
+
+void
+begonia_wifi_diag_print(void)
+{
+	char buf[192];
+	extern size_t begonia_wlan_stats(char *, size_t);
+	begonia_wlan_stats(buf, sizeof(buf));
+	printf("BEGONIA WIFI DIAG: on=%d wmt=%d init=%d\n", vw.on, vw.wmt, wl.init);
+	printf("BEGONIA WIFI DIAG: %s", buf);
+	if (last_wifi_log[0]) printf("BEGONIA WIFI LOG: %s\n", last_wifi_log);
 }
 
 void

@@ -120,15 +120,15 @@ static void clock_correct(vm_offset_t pll, vm_offset_t div)
     }
     if (mode == 2) {
         /* Step SRAM rails up before VPROC bucks per MT6359 tracking constraints:
-         * LL+CCI OPP 7: VSRAM_PROC2=962.5mV (0x4a), VPROC2=856.25mV (0x49) -> 1500/980 MHz
-         * BIG    OPP 7: VSRAM_PROC1=1012.5mV (0x52), VPROC1=912.5mV (0x52) -> 1530 MHz */
-        if (pmic_step_up(pmic, 0x1b42, 0x1eac, 8, 0x4a, &sram2) ||
-            pmic_step_up(pmic, 0x17b2, 0x17a6, 0, 0x49, &proc2)) {
-            printf("BEGONIA CLOCK: LL/CCI OPP 7 rail step failed (%04x/%04x)\n", proc2, sram2);
+         * LL+CCI OPP 5: VSRAM_PROC2=1000.0mV (0x50), VPROC2=900.00mV (0x50) -> 1666/1032 MHz
+         * BIG    OPP 5: VSRAM_PROC1=1050.0mV (0x58), VPROC1=950.00mV (0x58) -> 1690 MHz */
+        if (pmic_step_up(pmic, 0x1b42, 0x1eac, 8, 0x50, &sram2) ||
+            pmic_step_up(pmic, 0x17b2, 0x17a6, 0, 0x50, &proc2)) {
+            printf("BEGONIA CLOCK: LL/CCI OPP 5 rail step failed (%04x/%04x)\n", proc2, sram2);
         }
-        if (pmic_step_up(pmic, 0x1b40, 0x1e8e, 8, 0x52, &sram1) ||
-            pmic_step_up(pmic, 0x172e, 0x1726, 0, 0x52, &proc1)) {
-            printf("BEGONIA CLOCK: BIG OPP 7 rail step failed (%04x/%04x)\n", proc1, sram1);
+        if (pmic_step_up(pmic, 0x1b40, 0x1e8e, 8, 0x58, &sram1) ||
+            pmic_step_up(pmic, 0x172e, 0x1726, 0, 0x58, &proc1)) {
+            printf("BEGONIA CLOCK: BIG OPP 5 rail step failed (%04x/%04x)\n", proc1, sram1);
         }
     }
     uint32_t cpu_uv = 400000 + (proc2 & 127) * 6250;
@@ -173,9 +173,22 @@ static bool perf_arg_enabled(const char *name)
     return PE_parse_boot_argn("begonia_gpu", &v, sizeof(v)) && v == 1;
 }
 
+static int begonia_halt_restart(unsigned int type)
+{
+    uint32_t fn = (type == 1u || type == 4u) ? 0x84000009u : 0x84000008u; /* PSCI_SYSTEM_RESET / OFF */
+    register uint64_t x0 __asm__("x0") = fn;
+    register uint64_t x1 __asm__("x1") = 0;
+    register uint64_t x2 __asm__("x2") = 0;
+    register uint64_t x3 __asm__("x3") = 0;
+    __asm__ volatile("smc #0" : "+r"(x0) : "r"(x1), "r"(x2), "r"(x3) : "memory");
+    return 0;
+}
+
 void
 begonia_perf_init(void)
 {
+    extern int (*PE_halt_restart)(unsigned int type);
+    PE_halt_restart = begonia_halt_restart;
     if (!perf_arg_enabled("begonia_perf_probe"))
         return;
     vm_offset_t pll = ml_io_map(0x1000c000, 0x1000);

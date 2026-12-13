@@ -118,7 +118,19 @@ bat_sample_and_report(bool log_line)
 
     int32_t cur_ua = begonia_mt6359_fg_current_ua((uint16_t)fg_cur);
     int32_t ext = (chr_con0 & 1u) ? 1 : 0;
-    int32_t pct = begonia_bat_ocv_percent_hundredths(vbat_mv, cur_ua);
+    int32_t raw_pct = begonia_bat_ocv_percent_hundredths(vbat_mv, cur_ua);
+
+    static int32_t smooth_pct = -1;
+    if (smooth_pct < 0) {
+        smooth_pct = raw_pct;
+    } else {
+        int32_t ema = (smooth_pct * 15 + raw_pct) / 16;
+        int32_t delta = ema - smooth_pct;
+        if (delta > 50) delta = 50;
+        if (delta < -50) delta = -50;
+        smooth_pct += delta;
+    }
+    int32_t pct = smooth_pct;
 
     struct hakios_battery_state st;
     bzero(&st, sizeof(st));
@@ -154,8 +166,15 @@ static void
 begonia_battery_thread(__unused void *param, __unused wait_result_t wait_result)
 {
     for (unsigned tick = 0;; tick++) {
-        bat_sample_and_report((tick % 12u) == 0u);
-        delay_for_interval(5000, NSEC_PER_MSEC);
+        if (tick == 1) {
+            uint32_t kc = 0;
+            if (PE_parse_boot_argn("begonia_keep_console", &kc, sizeof(kc)) && kc == 1) {
+                extern void begonia_wifi_diag_print(void);
+                begonia_wifi_diag_print();
+            }
+        }
+        bat_sample_and_report((tick % 6u) == 0u);
+        delay_for_interval(10000, NSEC_PER_MSEC);
     }
 }
 
