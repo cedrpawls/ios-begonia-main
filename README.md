@@ -2,7 +2,7 @@
 
 Experimental iOS 16.5 / XNU port for Xiaomi Redmi Note 8 Pro, MediaTek MT6785 (MT6359 PMIC).
 
-**Status**: This is research code demonstrating that Apple's iOS kernel can boot on this hardware. The physical phone reaches the SpringBoard home screen (confirmed by owner photographs), but the UI is extremely slow and most features are non-functional. **This is not a usable daily driver.** ALSO!!! RIGHT PART OF THE SCREEN MAY NOT WORK!!!
+**Status**: This is research code demonstrating that Apple's iOS kernel can boot on this hardware. The physical phone reaches the SpringBoard home screen (confirmed by owner photographs), but the UI is extremely slow and most features are non-functional. **This is not a usable daily driver.** 
 
 ---
 
